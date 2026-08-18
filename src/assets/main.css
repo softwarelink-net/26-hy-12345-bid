@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #app {
+    min-height: 100%;
+  }
+
+  body {
+    padding-top: 40px;
+    background:
+      radial-gradient(ellipse at top left, rgba(30, 58, 138, 0.35) 0%, transparent 46%),
+      radial-gradient(ellipse at top right, rgba(185, 28, 28, 0.08) 0%, transparent 36%),
+      linear-gradient(180deg, #0b1226 0%, #0f1c3f 48%, #0b1226 100%);
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1e3a8a;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-lg border border-blue-900/60 bg-gov-900/55 backdrop-blur-sm;
+  }
+  .panel-header {
+    @apply border-b border-blue-900/60 px-4 py-3 text-sm font-semibold tracking-wide text-slate-100;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-gov-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400/40 disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-blue-800 bg-gov-800/50 px-3 py-2 text-sm text-slate-200 transition hover:bg-gov-700/60;
+  }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-seal-gold px-4 py-2 text-sm font-medium text-gov-950 transition hover:bg-amber-400 disabled:opacity-50;
+  }
+  .stat-value {
+    @apply font-mono text-2xl font-semibold tabular-nums text-amber-300;
+  }
+  .label-muted {
+    @apply text-xs uppercase tracking-wider text-slate-500;
+  }
+  .input-dark {
+    @apply mt-1 w-full rounded-md border-blue-900 bg-gov-950 text-sm text-slate-100 focus:border-blue-500 focus:ring-blue-500;
+  }
+  .badge-red {
+    @apply rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-300;
+  }
+  .badge-yellow {
+    @apply rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300;
+  }
+  .badge-green {
+    @apply rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300;
+  }
+  .badge-blue {
+    @apply rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-medium text-blue-200;
+  }
+}
+
+@keyframes waveform {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.wave-bar {
+  animation: waveform 0.9s ease-in-out infinite;
+  transform-origin: center;
+}

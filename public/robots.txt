@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://26-hy-12345-bid.softwarelink.net/sitemap.xml
