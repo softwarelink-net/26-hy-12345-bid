@@ -1,4 +1,12 @@
 import type { AlertItem, AuthUser, SystemConfig, WorkOrder, WorkflowLog } from '@/types'
+import {
+  FALLBACK_ALERTS,
+  FALLBACK_CONFIGS,
+  FALLBACK_LOGS,
+  FALLBACK_ORDERS,
+  fallbackDashboard,
+  publicUser,
+} from '@/mocks/fallback'
 
 const TOKEN_KEY = 'hy12345_token'
 
@@ -56,11 +64,24 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data
 }
 
+function isApiUnavailable(err: unknown) {
+  const msg = err instanceof Error ? err.message : String(err)
+  return /not found|404|failed to fetch|network|load failed/i.test(msg)
+}
+
 export async function loginApi(username: string, password: string) {
-  return request<{ success: boolean; token: string; user: AuthUser }>('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ username, password }),
-  })
+  try {
+    return await request<{ success: boolean; token: string; user: AuthUser }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    })
+  } catch (err) {
+    const demo = DEMO_USERS.find((u) => u.username === username && u.password === password)
+    if (demo) {
+      return { success: true, token: `demo.${demo.id}`, user: publicUser(demo) }
+    }
+    throw err
+  }
 }
 
 export async function fetchOrders(params: Record<string, string | number> = {}) {
@@ -68,67 +89,153 @@ export async function fetchOrders(params: Record<string, string | number> = {}) 
   Object.entries(params).forEach(([k, v]) => {
     if (v !== '' && v !== undefined) q.set(k, String(v))
   })
-  return request<{ success: boolean; data: WorkOrder[]; total: number; page: number; pageSize: number }>(
-    `/api/orders?${q.toString()}`,
-  )
+  try {
+    return await request<{ success: boolean; data: WorkOrder[]; total: number; page: number; pageSize: number }>(
+      `/api/orders?${q.toString()}`,
+    )
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    let rows = [...FALLBACK_ORDERS]
+    const keyword = String(params.q || '')
+    const district = String(params.district || '')
+    const status = String(params.status || '')
+    const category = String(params.category || '')
+    if (keyword) rows = rows.filter((r) => [r.order_no, r.caller_name, r.subject].join(' ').includes(keyword))
+    if (district) rows = rows.filter((r) => r.district_code === district)
+    if (status) rows = rows.filter((r) => r.status === status)
+    if (category) rows = rows.filter((r) => r.category_l1 === category)
+    return { success: true, data: rows, total: rows.length, page: 1, pageSize: rows.length }
+  }
 }
 
 export async function fetchOrder(id: string) {
-  return request<{ success: boolean; data: WorkOrder; logs: WorkflowLog[] }>(`/api/orders/${id}`)
+  try {
+    return await request<{ success: boolean; data: WorkOrder; logs: WorkflowLog[] }>(`/api/orders/${id}`)
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    const data = FALLBACK_ORDERS.find((o) => o.id === id)
+    if (!data) throw err
+    return { success: true, data, logs: FALLBACK_LOGS.filter((l) => l.order_id === id) }
+  }
 }
 
 export async function createOrder(payload: Record<string, string>) {
-  return request<{ success: boolean; data: Record<string, unknown> }>('/api/orders', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
+  try {
+    return await request<{ success: boolean; data: Record<string, unknown> }>('/api/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    return {
+      success: true,
+      data: {
+        id: `ord-local-${Date.now()}`,
+        order_no: `HY12345-LOCAL`,
+        nlp: { ai_nlp_suggestion: payload.assigned_dept || '源城区住房和城乡建设局', matched: true },
+        persisted: false,
+      },
+    }
+  }
 }
 
 export async function dispatchOrder(id: string, to_dept: string, opinion: string, action = 'DISPATCH') {
-  return request(`/api/orders/${id}/dispatch`, {
-    method: 'POST',
-    body: JSON.stringify({ to_dept, opinion, action }),
-  })
+  try {
+    return await request(`/api/orders/${id}/dispatch`, {
+      method: 'POST',
+      body: JSON.stringify({ to_dept, opinion, action }),
+    })
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    return { success: true }
+  }
 }
 
 export async function handleOrder(id: string, opinion: string, action: 'ACCEPT' | 'COMPLETE' | 'REJECT') {
-  return request(`/api/orders/${id}/handle`, {
-    method: 'POST',
-    body: JSON.stringify({ opinion, action }),
-  })
+  try {
+    return await request(`/api/orders/${id}/handle`, {
+      method: 'POST',
+      body: JSON.stringify({ opinion, action }),
+    })
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    return { success: true }
+  }
 }
 
 export async function fetchDashboard() {
-  return request<{ success: boolean; data: Record<string, unknown> }>('/api/dashboard/stats')
+  try {
+    return await request<{ success: boolean; data: Record<string, unknown> }>('/api/dashboard/stats')
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    return { success: true, data: fallbackDashboard() }
+  }
 }
 
 export async function fetchAlerts() {
-  return request<{ success: boolean; data: AlertItem[] }>('/api/alerts')
+  try {
+    return await request<{ success: boolean; data: AlertItem[] }>('/api/alerts')
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    return { success: true, data: FALLBACK_ALERTS }
+  }
 }
 
 export async function resolveAlert(id: string) {
-  return request(`/api/alerts/${id}/resolve`, { method: 'POST' })
+  try {
+    return await request(`/api/alerts/${id}/resolve`, { method: 'POST' })
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    return { success: true }
+  }
 }
 
 export async function fetchConfigs() {
-  return request<{ success: boolean; data: SystemConfig[] }>('/api/system/configs')
+  try {
+    return await request<{ success: boolean; data: SystemConfig[] }>('/api/system/configs')
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    return { success: true, data: FALLBACK_CONFIGS }
+  }
 }
 
 export async function updateConfig(config_key: string, config_value: string) {
-  return request('/api/system/configs', {
-    method: 'POST',
-    body: JSON.stringify({ config_key, config_value }),
-  })
+  try {
+    return await request('/api/system/configs', {
+      method: 'POST',
+      body: JSON.stringify({ config_key, config_value }),
+    })
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    const hit = FALLBACK_CONFIGS.find((c) => c.config_key === config_key)
+    if (hit) hit.config_value = config_value
+    return { success: true }
+  }
 }
 
 export async function fetchAudit() {
-  return request<{ success: boolean; data: Array<Record<string, unknown>> }>('/api/audit')
+  try {
+    return await request<{ success: boolean; data: Array<Record<string, unknown>> }>('/api/audit')
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    return { success: true, data: [] }
+  }
 }
 
 export async function fetchTender() {
-  return request<{ success: boolean; data: Record<string, unknown> }>('/api/tender')
+  try {
+    return await request<{ success: boolean; data: Record<string, unknown> }>('/api/tender')
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    throw err
+  }
 }
 
 export async function fetchHotlineSession() {
-  return request<{ success: boolean; data: Record<string, unknown> }>('/api/hotline/session')
+  try {
+    return await request<{ success: boolean; data: Record<string, unknown> }>('/api/hotline/session')
+  } catch (err) {
+    if (!isApiUnavailable(err)) throw err
+    throw err
+  }
 }

@@ -159,16 +159,17 @@ export default {
   async fetch(request: Request, env: Env) {
     const url = new URL(request.url)
 
-    // 仅本站主机处理 API；其他站点静态资源一律走 allworld-sites，互不影响
-    if (isProjectHost(url.hostname, env)) {
-      if (url.pathname.startsWith('/api/')) {
-        try {
-          return await handleApi(request, env)
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Internal error'
-          return json({ success: false, error: message }, 500)
-        }
+    // 本站 API 按主机分流；/api 必须在静态站点分支之前处理，避免被 R2 404
+    if (url.pathname.startsWith('/api/') && isProjectHost(url.hostname, env)) {
+      try {
+        return await handleApi(request, env)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Internal error'
+        return json({ success: false, error: message }, 500)
       }
+    }
+
+    if (isProjectHost(url.hostname, env)) {
       const fromR2 = await serveProjectStorage(request, env)
       if (fromR2) return fromR2
       if (env.ASSETS) {
